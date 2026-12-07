@@ -11,6 +11,7 @@ const {
 const path = require('path');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
+const { resolveBackupDir } = require('./backupDir.cjs');
 
 /* ===========================================================================
    오류 로그
@@ -337,15 +338,42 @@ function createWindow({ show = true } = {}) {
    하루에 여러 번 켰다 꺼도 파일이 불어나지 않고, 그날의 마지막 상태가 남는다.
    =========================================================================== */
 
-const BACKUP_DIR_NAME = '나의 캘린더 백업';
 const MAX_BACKUPS = 30;
 const BACKUP_FILE_RE = /^my-calendar-backup-\d{4}-\d{2}-\d{2}\.json$/;
 
 // 렌더러가 맡겨 둔 최신 데이터. 종료 시점에 이걸로 백업을 쓴다(디스크에는 그때 처음 닿는다).
 let cachedSnapshot = null;
 
+let backupFallbackLogged = false;
+
+/** 레지스트리에 적힌 "문서" 폴더 경로. 문서 폴더 조회가 왜 실패했는지 로그로 남길 단서다. */
+function documentsRegistryHint() {
+  try {
+    const out = execFileSync(
+      'reg',
+      ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders', '/v', 'Personal'],
+      { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+    const m = /Personal\s+REG_\w+\s+(.+)/.exec(out);
+    return m ? m[1].trim() : '(값 없음)';
+  } catch (err) {
+    return `(조회 실패: ${err.message})`;
+  }
+}
+
+/** 절대 던지지 않는다. 문서 폴더를 못 얻으면 대체 위치를 돌려준다 — backupDir.cjs 참고 */
 function backupDir() {
-  return path.join(app.getPath('documents'), BACKUP_DIR_NAME);
+  return resolveBackupDir(
+    (name) => app.getPath(name),
+    ({ error, dir }) => {
+      if (backupFallbackLogged) return;
+      backupFallbackLogged = true;
+      logLine(
+        `backup: documents path unavailable (${error && error.message}) → fallback dir=${dir} ` +
+          `registry Personal=${documentsRegistryHint()}`,
+      );
+    },
+  );
 }
 
 /** 로컬 기준 오늘 날짜 'YYYY-MM-DD' (toISOString은 UTC라 날짜가 밀릴 수 있어 직접 만든다) */
@@ -377,14 +405,16 @@ function pruneBackups(dir) {
 
 function writeBackup(json) {
   if (typeof json !== 'string' || json.length === 0) return { ok: false, reason: 'empty' };
-  const dir = backupDir();
   try {
+    const dir = backupDir();
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, `my-calendar-backup-${todayStamp()}.json`);
     fs.writeFileSync(file, json, 'utf8');
     pruneBackups(dir);
     return { ok: true, file, dir };
   } catch (err) {
+    // 렌더러는 결과를 보지 않으니, 실패 흔적은 여기 남겨야 나중에 알 수 있다
+    logLine(`backup write failed: ${err.message}`);
     return { ok: false, reason: err.message };
   }
 }
@@ -542,7 +572,12 @@ ipcMain.on('backup:cache', (_event, json) => {
 app.on('before-quit', () => {
   // 어떤 경로로 끝나든(트레이 종료·스모크 테스트 등) 창 닫기를 숨김으로 가로채지 않게 한다
   quitting = true;
-  if (cachedSnapshot) writeBackup(cachedSnapshot);
+  // 종료 시점 백업은 "되면 좋은 것"이다. 무슨 이유로 실패하든 종료 중에 오류 창을 띄우지 않는다.
+  try {
+    if (cachedSnapshot) writeBackup(cachedSnapshot);
+  } catch (err) {
+    logLine(`before-quit backup failed: ${err && err.message}`);
+  }
 });
 
 Menu.setApplicationMenu(null);
