@@ -24,6 +24,7 @@ import { UpcomingEvents } from './components/UpcomingEvents';
 import { WeatherWidget } from './components/WeatherWidget';
 import { WeekView } from './components/WeekView';
 import { useAutoBackup } from './hooks/useAutoBackup';
+import { useServerSync } from './hooks/useServerSync';
 import { useTodoNotice } from './hooks/useTodoNotice';
 import { signalStartupChecked } from './utils/notify';
 import { startupTasksSettled } from './utils/startupTasks';
@@ -74,6 +75,7 @@ export default function App() {
 
   useTimeGrain(bgEffect);
   useAutoBackup();
+  useServerSync(); // 서버 동기화를 켠 경우에만 실제로 동작한다
   useTodoNotice();
 
   // 켤 때 도는 일이 다 끝나면 메인에 알린다. 로그인 항목으로 조용히 뜬 실행이면

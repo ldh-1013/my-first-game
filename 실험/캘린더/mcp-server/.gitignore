@@ -1,0 +1,4 @@
+node_modules/
+.wrangler/
+# 로컬 테스트용 비밀번호 파일 — 절대 올리지 않는다
+.dev.vars

@@ -1,0 +1,3 @@
+# 로컬 테스트(npm run dev)용. 이 파일을 .dev.vars로 복사해서 값을 바꿔 쓰세요.
+# .dev.vars는 .gitignore에 들어 있어 git에 올라가지 않습니다.
+CALENDAR_SECRET=local-test-password-change-me
