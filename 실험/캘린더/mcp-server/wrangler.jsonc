@@ -1,0 +1,33 @@
+// Cloudflare Workers 설정 파일. README.md의 순서대로 따라 하면 된다.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-calendar-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // MCP SDK가 쓰는 Node 기본 모듈 일부를 Workers에서도 쓸 수 있게 해 준다
+  "compatibility_flags": ["nodejs_compat"],
+
+  "vars": {
+    // '오늘'을 계산할 시간대
+    "TIMEZONE": "Asia/Seoul"
+  },
+
+  // 일정 데이터베이스. database_id는 `npx wrangler d1 create my-calendar`가 알려 주는 값으로 바꾼다
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "my-calendar",
+      "database_id": "여기에-d1-create가-알려준-id"
+    }
+  ],
+
+  // OAuth 기록 저장소. id는 `npx wrangler kv namespace create OAUTH_KV`가 알려 주는 값으로 바꾼다
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "여기에-kv-create가-알려준-id"
+    }
+  ],
+
+  "observability": { "enabled": true }
+}

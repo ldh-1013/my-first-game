@@ -1,5 +1,6 @@
 import {
   BellRing,
+  Cloud,
   Download,
   FolderOpen,
   Monitor,
@@ -33,6 +34,8 @@ import {
 import { parseEvents, parseTodos } from '../utils/storage';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SegmentedControl } from './SegmentedControl';
+import { SyncDialog } from './SyncDialog';
+import { useSyncStatus } from '../utils/sync';
 import styles from './SettingsMenu.module.css';
 
 /** '방금', '12분 전', '3일 전' — 자동 백업 시각을 짧게 */
@@ -71,6 +74,8 @@ export function SettingsMenu() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [startup, setStartup] = useState<StartupStatus | null>(null);
   const [startupBusy, setStartupBusy] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const syncPhase = useSyncStatus((s) => s.phase);
 
   useEffect(() => {
     if (!open) return;
@@ -213,6 +218,26 @@ export function SettingsMenu() {
             </>
           )}
           <div className={styles.divider} />
+          {/* Claude 연결(서버 동기화). 켜지 않으면 예전처럼 이 기기에만 저장된다 */}
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.menuItem}
+            onClick={() => {
+              setSyncOpen(true);
+              setOpen(false);
+            }}
+          >
+            <Cloud size={15} aria-hidden /> Claude 연결
+          </button>
+          <p className={styles.backupNote}>
+            {syncPhase === 'off'
+              ? '일정을 서버에 올려 Claude와 함께 써요'
+              : syncPhase === 'error'
+                ? '연결됨 · 마지막 동기화에 실패했어요'
+                : '연결됨 · 일정이 서버와 동기화돼요'}
+          </p>
+          <div className={styles.divider} />
           <button type="button" role="menuitem" className={styles.menuItem} onClick={handleExport}>
             <Download size={15} aria-hidden /> JSON으로 내보내기
           </button>
@@ -276,6 +301,8 @@ export function SettingsMenu() {
           e.target.value = '';
         }}
       />
+
+      <SyncDialog open={syncOpen} onClose={() => setSyncOpen(false)} />
 
       <ConfirmDialog
         open={pendingImport !== null}
