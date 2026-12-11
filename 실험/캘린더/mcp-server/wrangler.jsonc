@@ -21,7 +21,7 @@
     }
   ],
 
-  // OAuth 기록 저장소. id는 `npx wrangler kv namespace create OAUTH_KV`가 알려 주는 값으로 바꾼다
+  // OAuth 기록 저장소. id는 `npx wrangler kv namespace create my-calendar-oauth`가 알려 주는 값으로 바꾼다 (GitHub Actions 자동 배포는 이 자리를 알아서 채운다)
   "kv_namespaces": [
     {
       "binding": "OAUTH_KV",

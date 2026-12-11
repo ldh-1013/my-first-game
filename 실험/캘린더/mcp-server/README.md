@@ -37,7 +37,25 @@ Cloudflare Workers 무료 요금제에서 돌아갑니다.
 
 할 일(Todo)과 기분 기록은 아직 동기화하지 않습니다. 일정만 오갑니다.
 
-## 배포하기 (처음 한 번)
+## 배포하기: GitHub Actions 자동 배포 (추천)
+
+`.github/workflows/calendar-mcp-deploy.yml`이 main에 올라온 mcp-server 변경을 Cloudflare에 자동으로 배포합니다.
+데이터베이스(D1)·KV 만들기, 테이블 만들기, 비밀번호 올리기까지 워크플로가 알아서 합니다. 직접 하실 일은 아래뿐입니다.
+
+1. **Cloudflare 무료 가입**. 가입 후 대시보드의 **Workers & Pages**를 한 번 열어 `workers.dev` 주소 이름(서브도메인)을 정합니다.
+2. **API 토큰 만들기**: 대시보드 → 계정 API 토큰(API Tokens) → Create Token → 템플릿 **Edit Cloudflare Workers** 선택 → 권한에 **D1 · Edit**을 한 줄 추가 → 만들기. 나온 토큰은 한 번만 보이니 바로 복사합니다.
+3. **계정 ID 복사**: 대시보드 Workers & Pages 화면 오른쪽(또는 계정 홈)에 있는 Account ID.
+4. **비밀번호 정하기**: 앱과 Claude 허락 화면에서 쓸 긴 값. 예: `node -e "console.log(require('crypto').randomBytes(18).toString('base64url'))"`
+5. **GitHub 저장소 Secrets에 넣기**: 저장소 Settings → Secrets and variables → Actions → New repository secret으로 세 개를 만듭니다.
+   - `CLOUDFLARE_API_TOKEN`: 2번 토큰
+   - `CLOUDFLARE_ACCOUNT_ID`: 3번 계정 ID
+   - `CALENDAR_SECRET`: 4번 비밀번호
+6. **실행**: 저장소 Actions 탭 → **캘린더 MCP 서버 배포** → Run workflow. 끝나면 실행 화면의 Summary에 서버 주소와 Claude에 넣을 `/mcp` 주소가 나옵니다.
+
+Secrets가 없을 때는 배포 단계를 건너뛰고 Summary에 빠진 값을 알려 줍니다(실패로 표시되지 않습니다).
+이후에는 main에 mcp-server 변경이 올라올 때마다 자동으로 다시 배포됩니다. 일정 데이터는 그대로 남습니다.
+
+## 배포하기: 내 컴퓨터에서 직접 (자동 배포 대신)
 
 준비물: Node.js, Cloudflare 무료 계정(직접 만들어 주세요). 아래 명령은 모두 이 폴더(`실험/캘린더/mcp-server`)에서 실행합니다.
 
@@ -56,13 +74,13 @@ Cloudflare Workers 무료 요금제에서 돌아갑니다.
 3. 일정 데이터베이스 만들기. 출력에 나오는 `database_id` 값을 `wrangler.jsonc`의 `"여기에-d1-create가-알려준-id"` 자리에 붙여 넣습니다.
 
    ```
-   npx wrangler d1 create my-calendar
+   npx wrangler d1 create my-calendar --location apac
    ```
 
 4. OAuth 기록 저장소 만들기. 출력에 나오는 `id` 값을 `wrangler.jsonc`의 `"여기에-kv-create가-알려준-id"` 자리에 붙여 넣습니다.
 
    ```
-   npx wrangler kv namespace create OAUTH_KV
+   npx wrangler kv namespace create my-calendar-oauth
    ```
 
 5. 테이블 만들기
